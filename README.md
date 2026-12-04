@@ -1,38 +1,54 @@
-# 🧳 Lost & Found Platform
+# Campus Lost & Found
 
-A comprehensive web application designed to help communities report lost items, search for found belongings, and reconnect owners with their possessions quickly and efficiently. The backend is deployed on **Render**, and the frontend is hosted on **Vercel**.
+Students post lost or found items, search the board and contact each other.
+Node.js + Express, MongoDB Atlas, emails through Brevo. One server serves both the pages and the API.
 
-## ✨ Features
+## Features
 
-- **Report Lost Items** – Users can submit detailed reports with categories, descriptions, location, and images.
-- **Report Found Items** – Good Samaritans can log found items to match them with potential owners.
-- **Search & Filter** – Powerful search by keywords, category, date, and location to find relevant listings.
-- **Match Suggestions** – Automated (or manual) suggestions to pair lost reports with found items based on similarity.
-- **User Authentication** – Secure sign-up and login with email-based **OTP (One-Time Password) verification**.
-- **Email OTP via Brevo** – Uses Brevo (Sendinblue) to send verification codes for user registration, login, and password recovery.
-- **User Dashboard** – View, edit, and manage your own lost/found posts and track their status.
-- **Responsive Design** – Optimized for desktop, tablet, and mobile devices.
-- **[Add any extra feature you have, e.g., Map Integration, Admin Panel]**
+- **Email OTP**: a 6-digit code (valid 10 minutes, single use) verifies new accounts, resets forgotten passwords and confirms a new email address.
+- **3 wrong tries = 1 minute pause**: applies to login, OTP codes and password checks in Settings. The page shows a live countdown.
+- Passwords are at least 6 characters and stored as salted scrypt hashes.
+- **Settings page**: edit name and student ID, change email (with code), change password, edit / resolve / delete your posts, delete all posts, delete your account.
+- Security: HttpOnly SameSite=Strict session cookie, CSRF token, strict CSP, rate limits, ownership checks on every post action.
 
-## 🚀 Tech Stack
+## Run on your computer
 
-### Frontend (Vercel)
-- **Framework/Library**: [e.g., React, Vue, or plain HTML/CSS/JS]
-- **Styling**: [e.g., Tailwind CSS, Bootstrap, Material-UI]
-- **State Management**: [e.g., Redux, Context API, Zustand – if applicable]
-- **Deployment**: Vercel
+1. Install Node.js 22.13 or newer.
+2. Create a free MongoDB Atlas cluster, a database user, and under Network Access allow `0.0.0.0/0`.
+3. Create a Brevo account, verify a sender email (Senders), and create an API key (SMTP & API).
+4. ```bash
+   cd Backend
+   cp .env.example .env     # then edit .env
+   npm install
+   npm start
+   ```
+5. Open **http://localhost:5000** (the PORT in `.env`). Do not open the HTML files directly or with Live Server.
 
-### Backend (Render)
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Database**: [e.g., MongoDB, PostgreSQL, MySQL]
-- **ORM/ODM**: [e.g., Mongoose, Prisma, Sequelize]
-- **Authentication**: JWT (JSON Web Tokens) + OTP verification
-- **Email Service**: **Brevo** (formerly Sendinblue) – used for sending OTP codes via email
-- **Deployment**: Render
+No Brevo key yet? Leave `BREVO_API_KEY` empty while developing: the code is printed in the terminal instead of being emailed. (Production refuses to start without it.)
 
-### DevOps & Tools
-- **Package Manager**: Yarn
-- **Version Control**: Git & GitHub
+## Deploy on Render
 
+1. Push this project to GitHub (`.env` is ignored by git).
+2. Render → New → **Blueprint** (uses `render.yaml`) or New → Web Service with
+   Build `cd Backend && npm install`, Start `cd Backend && npm start`.
+3. Add environment variables: `MONGO_URI`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `JWT_SECRET` (random, 16+ chars), `NODE_ENV=production`, `TRUST_PROXY=1`, `NODE_VERSION=22`.
+4. Deploy, open the `.onrender.com` address, register and check your inbox.
 
+Free Render services sleep after 15 minutes without visits; the first load afterwards takes about a minute. Data is safe because it lives in MongoDB Atlas, not on Render.
+
+## Tests
+
+```bash
+cd Backend && npm test
+```
+The tests use a small in-memory stand-in for MongoDB, so they run without a database.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Could not start: ... bad auth` | Wrong DB user or password in `MONGO_URI`. |
+| `Could not start: ... ENOTFOUND / timed out` | Atlas Network Access must allow `0.0.0.0/0`. |
+| No email arrives | Check spam. In Brevo, the sender must be verified and the key must be a real `xkeysib-...` key. Render logs show `Email failed:` with Brevo's reason. |
+| Register says "could not send the email" | Same as above. |
+| Page has no styling | You opened it with Live Server. Use http://localhost:5000. |

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forgot password · Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/forgot.js" type="module"></script>
+</head>
+<body class="auth">
+  <aside class="hero">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Lost <em>&amp;</em> Found</a>
+    <div>
+      <h1>Forgot your password?<br><em>It happens.</em></h1>
+      <p>We will email you a 6-digit code so you can choose a new password.</p>
+    </div>
+    <div class="tags" aria-hidden="true"><span>Keys</span><span>ID cards</span><span>Notebooks</span><span>Earbuds</span></div>
+  </aside>
+  <main class="panel">
+    <div class="stack-forms">
+      <form id="emailForm">
+        <h2>Reset password</h2>
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <button class="button primary" type="submit">Send code</button>
+      </form>
+      <form id="resetForm" hidden>
+        <h2>Choose a new password</h2>
+        <p class="muted">Code sent to <strong id="sentTo"></strong>.</p>
+        <label>6-digit code<input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+        <p class="hint">At least 6 characters.</p>
+        <label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" required></label>
+        <label class="check"><input type="checkbox" id="showPassword"> Show password</label>
+        <button class="button primary" type="submit">Change password</button>
+        <button class="link" id="resend" type="button">Send a new code</button>
+      </form>
+      <p class="message" id="message" role="alert" hidden></p>
+      <p class="muted"><a href="/login">Back to log in</a></p>
+    </div>
+  </main>
+</body>
+</html>

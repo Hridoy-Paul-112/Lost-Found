@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/auth.js" type="module"></script>
+</head>
+<body class="auth">
+  <aside class="hero">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Lost <em>&amp;</em> Found</a>
+    <div>
+      <h1>Lost it on campus?<br><em>Let’s get it home.</em></h1>
+      <p>Post what you lost or found, search the board, and contact the person directly.</p>
+    </div>
+    <div class="tags" aria-hidden="true"><span>Keys</span><span>ID cards</span><span>Notebooks</span><span>Earbuds</span></div>
+  </aside>
+  <main class="panel">
+    <form id="authForm" data-kind="login">
+      <h2>Welcome back</h2>
+      <p class="muted">Log in with your campus account.</p>
+      <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <label class="check"><input type="checkbox" id="showPassword"> Show password</label>
+      <a href="/forgot">Forgot password?</a>
+      <p class="message" id="message" role="alert" hidden></p>
+      <button class="button primary" type="submit">Log in</button>
+      <p class="muted">New here? <a href="/register">Create an account</a></p>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify email · Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/verify.js" type="module"></script>
+</head>
+<body class="auth">
+  <aside class="hero">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Lost <em>&amp;</em> Found</a>
+    <div>
+      <h1>Check your inbox.<br><em>One last step.</em></h1>
+      <p>We emailed a 6-digit code to confirm that this address is yours. If you cannot see it, look in your spam folder.</p>
+    </div>
+    <div class="tags" aria-hidden="true"><span>Keys</span><span>ID cards</span><span>Notebooks</span><span>Earbuds</span></div>
+  </aside>
+  <main class="panel">
+    <form id="verifyForm">
+      <h2>Enter your code</h2>
+      <p class="muted">Sent to <strong id="sentTo"></strong>. It expires in 10 minutes.</p>
+      <label>6-digit code<input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label>
+      <p class="message" id="message" role="alert" hidden></p>
+      <button class="button primary" type="submit">Verify and continue</button>
+      <p class="muted">Three wrong codes pause this form for one minute.</p>
+      <button class="link" id="resend" type="button">Send a new code</button>
+      <p class="muted"><a href="/register">Use a different email</a></p>
+    </form>
+  </main>
+</body>
+</html>

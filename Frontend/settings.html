@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/settings.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Lost <em>&amp;</em> Found</a>
+    <nav aria-label="Main">
+      <a href="/#home">Dashboard</a>
+      <a href="/#lost">Report lost</a>
+      <a href="/#found">Report found</a>
+      <a href="/#search">Search</a>
+      <a href="/settings" aria-current="page">Settings</a>
+    </nav>
+    <button class="button ghost" id="logout" type="button">Log out</button>
+  </header>
+
+  <main class="wrap">
+    <h1>Settings</h1>
+    <p class="message" id="notice" role="status" hidden></p>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="profileTitle">
+        <h2 id="profileTitle">Profile</h2>
+        <form id="profileForm">
+          <div class="two">
+            <label>Full name<input name="name" minlength="2" maxlength="60" required></label>
+            <label>Student ID<input name="studentId" minlength="3" maxlength="30" pattern="[A-Za-z0-9\-\/]+" required></label>
+          </div>
+          <p class="message" id="profileMessage" role="alert" hidden></p>
+          <button class="button primary" type="submit">Save profile</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="emailTitle">
+        <h2 id="emailTitle">Email address</h2>
+        <p class="muted">Current email: <strong id="currentEmail"></strong>. We send a code to the new address to confirm it.</p>
+        <form id="emailRequestForm">
+          <div class="two">
+            <label>New email<input name="newEmail" type="email" maxlength="254" autocomplete="off" required></label>
+            <label>Current password<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+          </div>
+          <p class="message" id="emailRequestMessage" role="alert" hidden></p>
+          <button class="button primary" type="submit">Send code</button>
+        </form>
+        <form id="emailConfirmForm" hidden>
+          <p class="muted">Enter the code we sent to <strong id="pendingEmail"></strong>.</p>
+          <label>6-digit code<input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <p class="message" id="emailConfirmMessage" role="alert" hidden></p>
+          <button class="button primary" type="submit">Confirm new email</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="passwordTitle">
+        <h2 id="passwordTitle">Password</h2>
+        <form id="passwordForm">
+          <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+          <div class="two">
+            <label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+            <label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" required></label>
+          </div>
+          <p class="hint">At least 6 characters. Your other devices will be logged out.</p>
+          <p class="message" id="passwordMessage" role="alert" hidden></p>
+          <button class="button primary" type="submit">Change password</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="postsTitle" id="posts">
+        <h2 id="postsTitle">My posts</h2>
+        <form id="editForm" hidden>
+          <h3>Edit post</h3>
+          <label>Type<select name="type"><option value="lost">Lost</option><option value="found">Found</option></select></label>
+          <label>Item name<input name="title" minlength="3" maxlength="80" required></label>
+          <div class="two">
+            <label>Category<select name="category" required></select></label>
+            <label>Date<input name="date" type="date" min="2000-01-01" required></label>
+          </div>
+          <label>Location<input name="location" minlength="2" maxlength="100" required></label>
+          <label>Description<textarea name="description" rows="4" minlength="10" maxlength="1000" required></textarea></label>
+          <p class="message" id="editMessage" role="alert" hidden></p>
+          <div class="buttons">
+            <button class="button primary" type="submit">Save changes</button>
+            <button class="button outline" id="cancelEdit" type="button">Cancel</button>
+          </div>
+        </form>
+        <div class="rows" id="postList"></div>
+        <div class="pager" id="postPager"></div>
+        <button class="button danger" id="deletePosts" type="button">Delete all my posts</button>
+      </section>
+
+      <section class="card danger-zone" aria-labelledby="deleteTitle">
+        <h2 id="deleteTitle">Delete account</h2>
+        <p class="muted">This permanently removes your account and all of your posts. It cannot be undone.</p>
+        <form id="deleteForm">
+          <label>Enter your password to confirm<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+          <p class="message" id="deleteMessage" role="alert" hidden></p>
+          <button class="button danger" type="submit">Delete my account</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

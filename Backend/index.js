@@ -1,5 +1,3 @@
-
-
 const axios = require('axios');
 require('dotenv').config();
 const express = require('express');
@@ -175,6 +173,8 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     res.json({ msg: 'Account verified successfully! You can login now.' });
   } catch (err) {
     console.error(err);
+    console.error('REGISTER ERROR DETAILS:', err);
+
     res.status(500).json({ msg: 'Server error during verification' });
   }
 });

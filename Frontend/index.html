@@ -2,287 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Campus Board — Lost & Found</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Board · Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" type="module"></script>
 </head>
 <body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Lost <em>&amp;</em> Found</a>
+    <nav aria-label="Main">
+      <a href="#home">Dashboard</a>
+      <a href="#lost">Report lost</a>
+      <a href="#found">Report found</a>
+      <a href="#search">Search</a>
+      <a href="/settings">Settings</a>
+    </nav>
+    <button class="button ghost" id="logout" type="button">Log out</button>
+  </header>
 
-<header class="navbar">
-  <div class="logo" onclick="showPage('home')"><span class="pin">📌</span> Campus Board</div>
-  <nav>
-    <a href="#" onclick="showPage('home')">Public board</a>
-    <a href="#" onclick="showPage('matches')">Smart Matches</a>
-    <a href="#" onclick="showPage('post')">Pin an item</a>
-    <a href="#" onclick="showPage('myitems')">My pins</a>
-    <!-- Admin Link (Hidden by default) -->
-    <a href="#" id="adminNavLink" onclick="showPage('admin')" style="display:none; color: #e67e22;">Admin Panel</a>
-  </nav>
-  <div class="nav-account">
-    <!-- Shown when logged OUT -->
-    <div id="loggedOutBox" class="account-box">
-      <a href="#" onclick="showPage('login')">Log in</a>
-      <a href="#" onclick="showPage('register')" class="cta-link">Sign up</a>
-    </div>
-    <!-- Shown when logged IN -->
-    <div id="loggedInBox" class="account-box" style="display:none;">
-      <span id="userGreeting" class="user-greeting"></span>
-      <button onclick="requestLogout()" class="logout-btn">Log out</button>
-    </div>
-  </div>
-</header>
+  <main class="wrap">
+    <p class="message" id="notice" role="status" hidden></p>
 
-<!-- LOGOUT CONFIRM MODAL -->
-<div id="logoutModal" class="modal">
-  <div class="modal-content confirm-box">
-    <h2>Log out?</h2>
-    <p>You'll need to log back in to pin items or manage your posts.</p>
-    <div class="confirm-actions">
-      <button class="ghost-btn" onclick="cancelLogout()">Cancel</button>
-      <button class="danger" onclick="confirmLogout()">Log out</button>
-    </div>
-  </div>
-</div>
-
-<main>
-
-  <!-- HOME / BROWSE -->
-  <section id="page-home" class="page active">
-    <div class="board-head">
-      <h1>The Public Board</h1>
-      <p class="sub">Every item anyone on campus has reported lost or found. Your posts show up here for everyone — and everyone else's show up too.</p>
-    </div>
-
-    <div class="filter-bar">
-      <input type="text" id="searchInput" placeholder="Search title, description, location…">
-      <select id="typeFilter">
-        <option value="">Lost & Found</option>
-        <option value="lost">Lost only</option>
-        <option value="found">Found only</option>
-      </select>
-      <select id="categoryFilter">
-        <option value="">All categories</option>
-        <option value="Electronics">Electronics</option>
-        <option value="Documents">Documents</option>
-        <option value="Bags">Bags</option>
-        <option value="Books">Books</option>
-        <option value="Accessories">Accessories</option>
-        <option value="Other">Other</option>
-      </select>
-      <button onclick="loadItems()">Search</button>
-    </div>
-
-    <div id="itemsList" class="board-grid"></div>
-  </section>
-
-  <!-- SMART MATCHES (New Page for Teacher Requirement) -->
-  <section id="page-matches" class="page">
-    <div class="board-head">
-      <h1>Smart Matches</h1>
-      <p class="sub">Our rule-based engine compares Lost and Found items using category, description similarity, location, and date proximity.</p>
-    </div>
-    <div id="matchesList" class="board-grid" style="background: transparent; border: none; padding: 0;"></div>
-  </section>
-
-  <!-- REGISTER -->
-  <section id="page-register" class="page">
-    <div class="auth-wrap">
-      <div class="auth-card">
-        <span class="eyebrow">Step 1 of 2</span>
-        <h2>Create your account</h2>
-        <p class="card-sub">We'll email you a one-time code to confirm it's really you.</p>
-        <form id="registerForm">
-          <label>Full name
-            <input id="reg-name" placeholder="Hridoy Paul" required>
-          </label>
-          <label>Campus email
-            <input id="reg-email" type="email" placeholder="you@university.edu" required>
-          </label>
-          <label>Password
-            <input id="reg-password" type="password" placeholder="At least 6 characters" required minlength="6">
-          </label>
-          <button type="submit">Send verification code</button>
-        </form>
-        <p id="register-msg" class="msg"></p>
-        <p class="switch-link">Already have an account? <a href="#" onclick="showPage('login')">Log in</a></p>
+    <section data-view="home" hidden>
+      <div class="banner">
+        <div>
+          <h1>Hello, <span id="userName"></span></h1>
+          <p>Student ID <strong id="studentId"></strong></p>
+        </div>
+        <div class="actions">
+          <a class="button primary" href="#lost">I lost something</a>
+          <a class="button light" href="#found">I found something</a>
+        </div>
       </div>
-    </div>
-  </section>
+      <dl class="stats">
+        <div><dt>Open lost</dt><dd id="statLost">0</dd></div>
+        <div><dt>Open found</dt><dd id="statFound">0</dd></div>
+        <div><dt>Resolved</dt><dd id="statResolved">0</dd></div>
+        <div><dt>My posts</dt><dd id="statMine">0</dd></div>
+      </dl>
+      <h2>My posts</h2>
+      <div class="grid" id="myItems"></div>
+      <div class="pager" id="myPager"></div>
+    </section>
 
-  <!-- VERIFY OTP -->
-  <section id="page-verify" class="page">
-    <div class="auth-wrap">
-      <div class="auth-card otp-card">
-        <span class="eyebrow">Step 2 of 2</span>
-        <h2>Check your inbox</h2>
-        <p class="card-sub">Enter the 6-digit code we sent to<br><b id="verify-email-display"></b></p>
-        <form id="otpForm">
-          <div class="otp-boxes" id="otpBoxes">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="0">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="1">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="2">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="3">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="4">
-            <input maxlength="1" inputmode="numeric" class="otp-digit" data-i="5">
-          </div>
-          <button type="submit">Verify account</button>
-        </form>
-        <button id="resendBtn" class="link-btn">Didn't get it? Resend code</button>
-        <p id="verify-msg" class="msg"></p>
-      </div>
-    </div>
-  </section>
+    <section data-view="report" hidden>
+      <h1 id="reportTitle"></h1>
+      <p class="muted">Logged-in users can see your name and email so they can contact you. Keep one identifying detail private to check who the real owner is.</p>
+      <form class="card form" id="reportForm">
+        <label class="wide">Item name<input name="title" minlength="3" maxlength="80" required placeholder="e.g. Black leather wallet"></label>
+        <label>Category<select name="category" required><option value="">Choose one</option></select></label>
+        <label><span id="dateLabel"></span><input name="date" type="date" min="2000-01-01" required></label>
+        <label class="wide"><span id="locationLabel"></span><input name="location" minlength="2" maxlength="100" required placeholder="e.g. Library, 2nd floor"></label>
+        <label class="wide">Description<textarea name="description" rows="5" minlength="10" maxlength="1000" required placeholder="Colour, brand, marks…"></textarea></label>
+        <p class="message wide" id="reportMessage" role="alert" hidden></p>
+        <button class="button primary" type="submit">Publish post</button>
+      </form>
+    </section>
 
-  <!-- LOGIN -->
-  <section id="page-login" class="page">
-    <div class="auth-wrap">
-      <div class="auth-card">
-        <span class="eyebrow">Welcome back</span>
-        <h2>Log in</h2>
-        <form id="loginForm">
-          <label>Email
-            <input id="login-email" type="email" placeholder="you@university.edu" required>
-          </label>
-          <label>Password
-            <input id="login-password" type="password" placeholder="Your password" required>
-          </label>
-          <button type="submit">Log in</button>
-        </form>
-        <p id="login-msg" class="msg"></p>
-        <p class="switch-link">
-          <a href="#" onclick="showPage('forgot')">Forgot password?</a> ·
-          New here? <a href="#" onclick="showPage('register')">Sign up</a>
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FORGOT PASSWORD -->
-  <section id="page-forgot" class="page">
-    <div class="auth-wrap">
-      <div class="auth-card">
-        <span class="eyebrow">Reset access</span>
-        <h2>Forgot your password?</h2>
-        <form id="forgotForm">
-          <label>Registered email
-            <input id="forgot-email" type="email" placeholder="you@university.edu" required>
-          </label>
-          <button type="submit">Send reset code</button>
-        </form>
-        <form id="resetForm" style="display:none;">
-          <label>Reset code
-            <input id="reset-otp" placeholder="6-digit code" required>
-          </label>
-          <label>New password
-            <input id="reset-password" type="password" placeholder="At least 6 characters" required minlength="6">
-          </label>
-          <button type="submit">Set new password</button>
-        </form>
-        <p id="forgot-msg" class="msg"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- POST ITEM -->
-  <section id="page-post" class="page">
-    <div class="auth-wrap">
-      <div class="auth-card wide-card">
-        <span class="eyebrow">New pin</span>
-        <h2>Report a lost or found item</h2>
-        <p class="card-sub">This will be posted to the public board, visible to everyone — not just you.</p>
-        <form id="itemForm">
-          <div class="type-toggle">
-            <input type="radio" name="itype" id="type-lost" value="lost" checked>
-            <label for="type-lost" class="toggle-lost">I lost something</label>
-            <input type="radio" name="itype" id="type-found" value="found">
-            <label for="type-found" class="toggle-found">I found something</label>
-          </div>
-          <label>Title
-            <input id="item-title" placeholder="e.g. Black leather wallet" required>
-          </label>
-          <label>Description
-            <textarea id="item-description" placeholder="Color, brand, distinguishing details…" required></textarea>
-          </label>
-          <div class="form-row">
-            <label>Category
-              <select id="item-category" required>
-                <option value="Electronics">Electronics</option>
-                <option value="Documents">Documents</option>
-                <option value="Bags">Bags</option>
-                <option value="Books">Books</option>
-                <option value="Accessories">Accessories</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
-            <label>Location
-              <input id="item-location" placeholder="e.g. Library, 2nd floor" required>
-            </label>
-          </div>
-          <label>Contact info
-            <input id="item-contact" placeholder="Phone or email" required>
-          </label>
-          <!-- Secret Question for Claims -->
-          <div class="form-row" style="margin-top: 10px; border-top: 1px dashed #ddd; padding-top: 10px;">
-            <label>Secret Question (For Claims)
-              <input id="item-secret-q" placeholder="e.g. What is the lock screen wallpaper?" required>
-            </label>
-            <label>Secret Answer
-              <input id="item-secret-a" placeholder="e.g. A dog" required>
-            </label>
-          </div>
-          <label>Image URL <span class="optional">(optional)</span>
-            <input id="item-image" placeholder="https://…">
-          </label>
-          <button type="submit">Pin to the board</button>
-        </form>
-        <p id="post-msg" class="msg"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- MY ITEMS -->
-  <section id="page-myitems" class="page">
-    <div class="board-head">
-      <h1>My Pins</h1>
-      <p class="sub">Only visible to you here — this is just a filtered view of your own posts, for editing and marking them resolved. They're still public on the main board for others to see.</p>
-    </div>
-    <div id="myItemsList" class="board-grid"></div>
-  </section>
-
-  <!-- ADMIN PANEL (New Page for Teacher Requirement) -->
-  <section id="page-admin" class="page">
-    <div class="board-head">
-      <h1>Admin Dashboard</h1>
-      <p class="sub">Verify claims, manage items, and view system analytics.</p>
-    </div>
-    
-    <div id="adminStats" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
-      <!-- Stats injected via JS -->
-    </div>
-
-    <h2 style="font-family: 'Space Grotesk'; font-size: 1.5rem; margin-bottom: 1rem;">Pending Claims</h2>
-    <div id="adminClaims" style="background: white; border-radius: 8px; padding: 1.5rem; border: 1px solid #e8e0d0;">
-      <!-- Claims injected via JS -->
-    </div>
-  </section>
-
-</main>
-
-<!-- ITEM DETAIL MODAL -->
-<div id="itemModal" class="modal">
-  <div class="modal-content">
-    <span class="close-btn" onclick="closeModal()">&times;</span>
-    <div id="modalBody"></div>
-  </div>
-</div>
-
-<footer>
-  <p>Campus Board — Lost & Found, built for students.</p>
-</footer>
-
-<script src="app.js"></script>
+    <section data-view="search" hidden>
+      <h1>Search the board</h1>
+      <form class="card filters" id="searchForm" role="search">
+        <label class="grow">Keyword<input name="q" type="search" maxlength="80" placeholder="Item, place or detail"></label>
+        <label>Type<select name="type"><option value="">All</option><option value="lost">Lost</option><option value="found">Found</option></select></label>
+        <label>Category<select name="category"><option value="">All</option></select></label>
+        <label>Status<select name="status"><option value="open">Open</option><option value="resolved">Resolved</option></select></label>
+        <button class="button primary" type="submit">Search</button>
+      </form>
+      <p class="muted" id="resultCount" aria-live="polite"></p>
+      <div class="grid" id="results"></div>
+      <div class="pager" id="searchPager"></div>
+    </section>
+  </main>
 </body>
 </html>
