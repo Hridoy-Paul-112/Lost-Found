@@ -32,6 +32,7 @@
             <label>Full name<input name="name" minlength="2" maxlength="60" required></label>
             <label>Student ID<input name="studentId" minlength="3" maxlength="30" pattern="[A-Za-z0-9\-\/]+" required></label>
           </div>
+          <label class="check"><input type="checkbox" name="notifyMatches"> Email me when someone posts a possible match for one of my items</label>
           <p class="message" id="profileMessage" role="alert" hidden></p>
           <button class="button primary" type="submit">Save profile</button>
         </form>
@@ -64,7 +65,8 @@
             <label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
             <label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" required></label>
           </div>
-          <p class="hint">At least 6 characters. Your other devices will be logged out.</p>
+          <ul class="rules" id="rules" aria-label="Password rules"></ul>
+          <p class="hint">Your other devices will be logged out after you change it.</p>
           <p class="message" id="passwordMessage" role="alert" hidden></p>
           <button class="button primary" type="submit">Change password</button>
         </form>
@@ -82,6 +84,9 @@
           </div>
           <label>Location<input name="location" minlength="2" maxlength="100" required></label>
           <label>Description<textarea name="description" rows="4" minlength="10" maxlength="1000" required></textarea></label>
+          <label>Photo (optional)<input name="photo" type="file" accept="image/*"></label>
+          <img class="item-photo" id="editPhoto" alt="Current photo" hidden>
+          <button class="button outline small" id="removePhoto" type="button" hidden>Remove photo</button>
           <p class="message" id="editMessage" role="alert" hidden></p>
           <div class="buttons">
             <button class="button primary" type="submit">Save changes</button>

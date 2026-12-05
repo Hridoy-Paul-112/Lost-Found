@@ -1,12 +1,26 @@
 'use strict';
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
+const { Binary } = require('mongodb');
 const { requireUser } = require('../security');
+const { InputError } = require('../errors');
 const v = require('../validate');
+const { findMatches, notifyMatches } = require('../matching');
 
 const PAGE_SIZE = 9;
+const MAX_IMAGE_BYTES = 300 * 1024;
 
-function itemRoutes(db, limitScale = 1) {
+// Accepts only a base64 JPEG data URL (the browser converts every photo to JPEG before upload).
+function readJpeg(value) {
+  const match = typeof value === 'string' && /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match) throw new InputError('Upload a photo (JPEG).');
+  const bytes = Buffer.from(match[1], 'base64');
+  if (bytes.length < 100 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new InputError('That file is not a valid photo.');
+  if (bytes.length > MAX_IMAGE_BYTES) throw new InputError('That photo is too large. Choose a smaller one.');
+  return bytes;
+}
+
+function itemRoutes({ db, limitScale = 1, mailer, appUrl }) {
   const router = express.Router();
   router.use(requireUser);
 
@@ -43,6 +57,8 @@ function itemRoutes(db, limitScale = 1) {
       description: item.description,
       status: item.status,
       createdAt: item.createdAt,
+      hasImage: Boolean(item.hasImage),
+      imageVersion: item.imageVersion || 0,
       mine,
       ownerName: owner ? owner.name : 'Deleted user',
       ownerEmail: owner && (mine || item.status === 'open') ? owner.email : null,
@@ -86,7 +102,45 @@ function itemRoutes(db, limitScale = 1) {
   router.post('/', postLimit, async (req, res) => {
     const item = { ...readFields(req.body), userId: req.user.id, status: 'open', createdAt: new Date() };
     const { insertedId } = await db.items.insertOne(item);
+    // Tell owners of similar posts. This runs in the background and never blocks or fails the request.
+    notifyMatches({ db, mailer, appUrl, item: { ...item, _id: insertedId } }).catch((error) => console.error('Match check failed:', error.message));
     res.status(201).json({ id: String(insertedId) });
+  });
+
+  // Possible matches for one of your own posts.
+  router.get('/:id/matches', async (req, res) => {
+    const _id = v.objectId(req.params.id);
+    const item = _id && await db.items.findOne({ _id, userId: req.user.id });
+    if (!item) return res.status(404).json({ error: 'Post not found.' });
+    const matches = (await findMatches(db, item, 5)).map((match) => match.item);
+    res.json({ matches: await withOwners(matches, req.user.id) });
+  });
+
+  router.get('/:id/image', async (req, res) => {
+    const _id = v.objectId(req.params.id);
+    const image = _id && await db.images.findOne({ _id });
+    if (!image) return res.status(404).json({ error: 'No photo.' });
+    // The URL carries a version number, so browsers may keep the photo for a week.
+    res.set('Cache-Control', 'private, max-age=604800, immutable');
+    res.type('image/jpeg').send(Buffer.from(image.data.buffer));
+  });
+
+  router.put('/:id/image', async (req, res) => {
+    const _id = v.objectId(req.params.id);
+    const bytes = readJpeg(req.body.image);
+    const version = Date.now();
+    const result = _id && await db.items.updateOne({ _id, userId: req.user.id }, { $set: { hasImage: true, imageVersion: version } });
+    if (!result || !result.matchedCount) return res.status(404).json({ error: 'Post not found.' });
+    await db.images.replaceOne({ _id }, { _id, data: new Binary(bytes), updatedAt: new Date() }, { upsert: true });
+    res.json({ ok: true, imageVersion: version });
+  });
+
+  router.delete('/:id/image', async (req, res) => {
+    const _id = v.objectId(req.params.id);
+    const result = _id && await db.items.updateOne({ _id, userId: req.user.id }, { $set: { hasImage: false, imageVersion: 0 } });
+    if (!result || !result.matchedCount) return res.status(404).json({ error: 'Post not found.' });
+    await db.images.deleteOne({ _id });
+    res.json({ ok: true });
   });
 
   // Edit all fields of your own post.
@@ -110,6 +164,7 @@ function itemRoutes(db, limitScale = 1) {
     const _id = v.objectId(req.params.id);
     const result = _id && await db.items.deleteOne({ _id, userId: req.user.id });
     if (!result || !result.deletedCount) return res.status(404).json({ error: 'Post not found.' });
+    await db.images.deleteOne({ _id });
     res.json({ ok: true });
   });
 

@@ -24,7 +24,7 @@
       <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
       <label>Student ID<input name="studentId" type="text" minlength="3" maxlength="30" pattern="[A-Za-z0-9\-\/]+" required></label>
       <label>Password<input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
-      <p class="hint">At least 6 characters.</p>
+      <ul class="rules" id="rules" aria-label="Password rules"></ul>
       <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" maxlength="128" required></label>
       <label class="check"><input type="checkbox" id="showPassword"> Show password</label>
       <p class="message" id="message" role="alert" hidden></p>

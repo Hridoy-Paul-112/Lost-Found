@@ -3,6 +3,7 @@ const express = require('express');
 const { hashPassword, verifyPassword, requireUser } = require('../security');
 const { InputError, LockedError } = require('../errors');
 const v = require('../validate');
+const { deleteItemsOf } = require('../cleanup');
 
 function accountRoutes({ db, sessions, throttle, otp }) {
   const router = express.Router();
@@ -30,13 +31,18 @@ function accountRoutes({ db, sessions, throttle, otp }) {
   router.patch('/profile', async (req, res) => {
     const name = v.text(req.body.name, 'Name', 2, 60);
     const studentId = v.studentId(req.body.studentId);
+    const changes = { name, studentId };
+    if (req.body.notifyMatches !== undefined) {
+      if (typeof req.body.notifyMatches !== 'boolean') throw new InputError('Choose a valid email setting.');
+      changes.notifyMatches = req.body.notifyMatches;
+    }
     try {
-      await db.users.updateOne({ _id: req.user.id }, { $set: { name, studentId } });
+      await db.users.updateOne({ _id: req.user.id }, { $set: changes });
     } catch (error) {
       if (error.code === 11000) return res.status(409).json({ error: 'That student ID is already registered.' });
       throw error;
     }
-    res.json({ user: { ...req.user, name, studentId } });
+    res.json({ user: { ...req.user, ...changes } });
   });
 
   router.post('/email/request', async (req, res) => {
@@ -68,13 +74,12 @@ function accountRoutes({ db, sessions, throttle, otp }) {
   });
 
   router.delete('/posts', async (req, res) => {
-    const { deletedCount } = await db.items.deleteMany({ userId: req.user.id });
-    res.json({ ok: true, deleted: deletedCount });
+    res.json({ ok: true, deleted: await deleteItemsOf(db, req.user.id) });
   });
 
   router.delete('/', async (req, res) => {
     await confirmPassword(req, req.body?.password);
-    await db.items.deleteMany({ userId: req.user.id });
+    await deleteItemsOf(db, req.user.id);
     await db.sessions.deleteMany({ userId: req.user.id });
     await db.otps.deleteOne({ _id: `email:${req.user.id}` });
     await db.users.deleteOne({ _id: req.user.id });

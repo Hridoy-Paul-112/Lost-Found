@@ -54,6 +54,8 @@
         <label><span id="dateLabel"></span><input name="date" type="date" min="2000-01-01" required></label>
         <label class="wide"><span id="locationLabel"></span><input name="location" minlength="2" maxlength="100" required placeholder="e.g. Library, 2nd floor"></label>
         <label class="wide">Description<textarea name="description" rows="5" minlength="10" maxlength="1000" required placeholder="Colour, brand, marks…"></textarea></label>
+        <label class="wide">Photo (optional)<input name="photo" type="file" accept="image/*"></label>
+        <img class="item-photo wide" id="photoPreview" alt="Preview of the selected photo" hidden>
         <p class="message wide" id="reportMessage" role="alert" hidden></p>
         <button class="button primary" type="submit">Publish post</button>
       </form>

@@ -6,6 +6,7 @@ function collections(database) {
     users: database.collection('users'),
     sessions: database.collection('sessions'),
     items: database.collection('items'),
+    images: database.collection('images'),
     otps: database.collection('otps'),
     throttles: database.collection('throttles'),
   };

@@ -48,7 +48,22 @@ function createMailer({ apiKey, senderEmail, senderName = 'Campus Lost & Found',
     if (!sent) console.log(`[dev] No BREVO_API_KEY set. Code for ${to}: ${code}`);
   }
 
-  return { sendOtp };
+  async function sendMatch({ to, name, mine, other, appUrl }) {
+    const verb = other.type === 'found' ? 'was found' : 'is being looked for';
+    const link = appUrl ? `<p><a href="${escapeHtml(appUrl)}">Open Campus Lost &amp; Found</a> to see the details and get in touch.</p>` : '<p>Log in to Campus Lost &amp; Found to see the details and get in touch.</p>';
+    const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #ddd5c3;border-radius:12px">
+<h2 style="margin:0 0 12px;color:#0f3d33">Campus Lost &amp; Found</h2>
+<p>Hi ${escapeHtml(name)},</p>
+<p>A new post may match your ${mine.type} item <strong>${escapeHtml(mine.title)}</strong>:</p>
+<ul><li><strong>${escapeHtml(other.title)}</strong> (${verb})</li><li>Where: ${escapeHtml(other.location)}</li><li>Date: ${escapeHtml(other.date)}</li></ul>
+${link}
+<p style="color:#5d6b65;font-size:13px">You can turn these emails off in Settings.</p></div>`;
+    const subject = `Possible match for your ${mine.type} item: ${mine.title}`;
+    const sent = await send({ to, toName: name, subject, html });
+    if (!sent) console.log(`[dev] No BREVO_API_KEY set. Match email to ${to}: ${subject}`);
+  }
+
+  return { sendOtp, sendMatch };
 }
 
 module.exports = { createMailer };

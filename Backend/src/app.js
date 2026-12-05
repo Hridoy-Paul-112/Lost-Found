@@ -12,7 +12,7 @@ const { itemRoutes } = require('./routes/items');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'Frontend');
 
-function createApp({ db, mailer, secret, production = false, trustProxy = 0, limitScale = 1 }) {
+function createApp({ db, mailer, secret, production = false, trustProxy = 0, limitScale = 1, appUrl = '' }) {
   const app = express();
   const sessions = createSessions(db, production);
   const throttle = createThrottle(db.throttles);
@@ -27,7 +27,7 @@ function createApp({ db, mailer, secret, production = false, trustProxy = 0, lim
         defaultSrc: ["'none'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'blob:'],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         formAction: ["'self'"],
@@ -40,13 +40,19 @@ function createApp({ db, mailer, secret, production = false, trustProxy = 0, lim
     referrerPolicy: { policy: 'no-referrer' },
   }));
 
+  // Used by the hosting platform to check that the app is alive (no login, no database).
+  app.get('/healthz', (_req, res) => res.type('text').send('ok'));
+
   app.use(sessions.load);
 
+  // Only the photo upload may be larger than a normal JSON request.
+  const smallJson = express.json({ limit: '10kb' });
+  const photoJson = express.json({ limit: '450kb' });
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); },
-    sameOriginOnly, express.json({ limit: '10kb' }));
+    sameOriginOnly, (req, res, next) => (/^\/items\/[^/]+\/image$/.test(req.path) ? photoJson : smallJson)(req, res, next));
   app.use('/api/auth', authRoutes(deps));
   app.use('/api/account', accountRoutes(deps));
-  app.use('/api/items', itemRoutes(db, limitScale));
+  app.use('/api/items', itemRoutes({ db, limitScale, mailer, appUrl }));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
   const page = (file) => (_req, res) => {
@@ -73,6 +79,7 @@ function createApp({ db, mailer, secret, production = false, trustProxy = 0, lim
       console.error('Email failed:', error.message);
       return res.status(502).json({ error: 'We could not send the email right now. Please try again in a moment.' });
     }
+    if (error.type === 'entity.too.large') return res.status(413).json({ error: 'That upload is too large.' });
     if (error.status >= 400 && error.status < 500) return res.status(error.status).json({ error: 'Invalid request.' });
     console.error(error);
     res.status(500).json({ error: 'Something went wrong.' });

@@ -5,9 +5,8 @@ const sift = require('sift').default || require('sift');
 
 function clone(value) {
   if (value instanceof Date) return new Date(value.getTime());
-  if (value instanceof ObjectId) return value;
   if (Array.isArray(value)) return value.map(clone);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)]));
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)]));
   return value;
 }
 
@@ -123,7 +122,7 @@ class Collection {
 }
 
 function createFakeDb() {
-  return { users: new Collection(), sessions: new Collection(), items: new Collection(), otps: new Collection(), throttles: new Collection() };
+  return { users: new Collection(), sessions: new Collection(), items: new Collection(), images: new Collection(), otps: new Collection(), throttles: new Collection() };
 }
 
 module.exports = { createFakeDb };

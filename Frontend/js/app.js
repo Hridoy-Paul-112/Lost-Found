@@ -1,25 +1,11 @@
 import { api, showMessage } from './common.js';
+import { el, button, photoElement, compressImage, toggleMatches, mailtoFor } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const reportForm = $('reportForm');
 const searchForm = $('searchForm');
 let csrf = '';
 let reportType = 'lost';
-
-// All user content goes in through textContent, so it is never parsed as HTML.
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(label, className, onClick) {
-  const node = el('button', `button small ${className}`, label);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-}
 
 async function request(url, options = {}) {
   try {
@@ -36,11 +22,16 @@ function itemCard(item) {
   top.append(el('span', 'badge', item.type === 'lost' ? 'Lost' : 'Found'), el('span', 'muted', item.category));
   if (item.status === 'resolved') top.append(el('span', 'badge done', 'Resolved'));
   const date = new Date(`${item.date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (item.hasImage) card.append(photoElement(item));
   card.append(top, el('h3', '', item.title), el('p', 'meta', `${item.location} · ${date}`), el('p', 'description', item.description));
 
   const foot = el('div', 'item-foot');
+  let panel = null;
   if (item.mine) {
     const open = item.status === 'open';
+    panel = el('div', 'matches');
+    panel.hidden = true;
+    if (open) foot.append(button('Possible matches', 'outline', () => toggleMatches(request, item, panel)));
     foot.append(
       button(open ? 'Mark resolved' : 'Reopen', 'outline', () => change(item.id, 'PATCH', { status: open ? 'resolved' : 'open' })),
       button('Delete', 'danger', () => {
@@ -49,12 +40,13 @@ function itemCard(item) {
     );
   } else if (item.ownerEmail) {
     const link = el('a', 'button small outline', `Email ${item.ownerName}`);
-    link.href = `mailto:${encodeURIComponent(item.ownerEmail).replace('%40', '@')}?subject=${encodeURIComponent(`Lost & Found: ${item.title}`)}`;
+    link.href = mailtoFor(item);
     foot.append(link, el('span', 'muted email', item.ownerEmail));
   } else {
     foot.append(el('span', 'muted', `Posted by ${item.ownerName}`));
   }
   card.append(foot);
+  if (panel) card.append(panel);
   return card;
 }
 
@@ -125,15 +117,38 @@ async function render() {
   }
 }
 
+const photoInput = reportForm.elements.photo;
+const photoPreview = $('photoPreview');
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files[0];
+  if (photoPreview.src.startsWith('blob:')) URL.revokeObjectURL(photoPreview.src);
+  photoPreview.hidden = !file;
+  if (file) photoPreview.src = URL.createObjectURL(file);
+});
+
 reportForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submit = reportForm.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    await request('/api/items', { method: 'POST', body: { ...Object.fromEntries(new FormData(reportForm)), type: reportType } });
+    const { photo, ...fields } = Object.fromEntries(new FormData(reportForm));
+    const file = photoInput.files[0];
+    // Shrink the photo first, so a bad file is reported before anything is posted.
+    const image = file ? await compressImage(file) : null;
+    const created = await request('/api/items', { method: 'POST', body: { ...fields, type: reportType } });
+    let photoError = '';
+    if (image) {
+      try {
+        await request(`/api/items/${created.id}/image`, { method: 'PUT', body: { image } });
+      } catch (error) {
+        photoError = error.message;
+      }
+    }
     reportForm.reset();
+    photoPreview.hidden = true;
     window.location.hash = 'home';
-    showMessage($('notice'), 'Your post is now on the board.', 'success');
+    if (photoError) showMessage($('notice'), `Your post is on the board, but the photo was not added: ${photoError}`);
+    else showMessage($('notice'), 'Your post is now on the board.', 'success');
   } catch (error) {
     showMessage($('reportMessage'), error.message);
   } finally {
@@ -158,6 +173,7 @@ $('logout').addEventListener('click', async () => {
 window.addEventListener('hashchange', () => {
   // Keep the success note that appears right after publishing.
   if (location.hash !== '#home') showMessage($('notice'), '');
+  window.scrollTo(0, 0);
   render();
 });
 

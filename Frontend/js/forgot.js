@@ -1,4 +1,5 @@
 import { api, showMessage, bindForm, bindShowPassword, cooldownButton } from './common.js';
+import { attachPasswordRules, passwordProblem } from './password.js';
 
 const $ = (id) => document.getElementById(id);
 const emailForm = $('emailForm');
@@ -7,6 +8,7 @@ const message = $('message');
 const resend = $('resend');
 let email = '';
 
+attachPasswordRules(resetForm.elements.password, $('rules'));
 bindShowPassword($('showPassword'), [resetForm.elements.password, resetForm.elements.confirm]);
 
 bindForm(emailForm, message, async (body) => {
@@ -20,8 +22,9 @@ bindForm(emailForm, message, async (body) => {
 });
 
 bindForm(resetForm, message, async ({ code, password, confirm }) => {
-  if (password !== confirm) {
-    showMessage(message, 'Passwords do not match.');
+  const problem = passwordProblem(password) || (password !== confirm && 'Passwords do not match.');
+  if (problem) {
+    showMessage(message, problem);
     return;
   }
   await api('/api/auth/reset', { method: 'POST', body: { email, code, password } });

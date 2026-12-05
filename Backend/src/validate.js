@@ -21,10 +21,16 @@ function email(value) {
   return clean;
 }
 
+const PASSWORD_HELP = 'Password must be 6 to 128 characters and include a letter, a number and a special character (for example ! @ # $).';
+
+// Rules for NEW passwords (sign-up, reset, change). Login does not use this, so older passwords still work.
 function password(value, label = 'Password') {
-  if (typeof value !== 'string' || value.length < 6 || value.length > 128) {
-    throw new InputError(`${label} must be 6 to 128 characters.`);
-  }
+  const ok = typeof value === 'string'
+    && value.length >= 6 && value.length <= 128
+    && /\p{L}/u.test(value)
+    && /\p{N}/u.test(value)
+    && /[^\p{L}\p{N}\s]/u.test(value);
+  if (!ok) throw new InputError(label === 'Password' ? PASSWORD_HELP : PASSWORD_HELP.replace('Password', label));
   return value;
 }
 

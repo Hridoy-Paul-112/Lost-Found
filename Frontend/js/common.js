@@ -19,10 +19,17 @@ export async function api(url, { method = 'GET', body, csrf } = {}) {
   return data;
 }
 
+const hideTimers = new WeakMap();
+
+// Errors stay until the next action; success messages fade out after a few seconds.
 export function showMessage(element, text, type = 'error') {
+  clearTimeout(hideTimers.get(element));
   element.textContent = text;
   element.className = `${element.className.replace(/\b(error|success)\b/g, '').trim()} ${type}`;
   element.hidden = !text;
+  if (text && type === 'success') {
+    hideTimers.set(element, setTimeout(() => { element.hidden = true; }, 6000));
+  }
 }
 
 // Disables a button and counts down; calls onTick(secondsLeft) every second and re-enables at 0.

@@ -1,22 +1,10 @@
 import { api, showMessage, bindForm } from './common.js';
+import { attachPasswordRules, passwordProblem } from './password.js';
+import { el, button, photoElement, photoUrl, compressImage, toggleMatches } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 let csrf = '';
 let page = 1;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(label, className, onClick) {
-  const node = el('button', `button small ${className}`, label);
-  node.type = 'button';
-  node.addEventListener('click', onClick);
-  return node;
-}
 
 async function request(url, options = {}) {
   try {
@@ -34,8 +22,9 @@ function flash(text) {
 
 // ---------- Profile ----------
 const profileForm = $('profileForm');
-bindForm(profileForm, $('profileMessage'), async (body) => {
-  await request('/api/account/profile', { method: 'PATCH', body });
+bindForm(profileForm, $('profileMessage'), async ({ name, studentId }) => {
+  const notifyMatches = profileForm.elements.notifyMatches.checked;
+  await request('/api/account/profile', { method: 'PATCH', body: { name, studentId, notifyMatches } });
   flash('Profile saved.');
 });
 
@@ -61,33 +50,60 @@ bindForm(emailConfirmForm, $('emailConfirmMessage'), async (body) => {
 
 // ---------- Password ----------
 const passwordForm = $('passwordForm');
+attachPasswordRules(passwordForm.elements.newPassword, $('rules'));
 bindForm(passwordForm, $('passwordMessage'), async ({ currentPassword, newPassword, confirm }) => {
-  if (newPassword !== confirm) {
-    showMessage($('passwordMessage'), 'New passwords do not match.');
+  const problem = passwordProblem(newPassword) || (newPassword !== confirm && 'New passwords do not match.');
+  if (problem) {
+    showMessage($('passwordMessage'), problem);
     return;
   }
   await request('/api/account/password', { method: 'POST', body: { currentPassword, newPassword } });
   passwordForm.reset();
+  passwordForm.elements.newPassword.dispatchEvent(new Event('input'));
   flash('Password changed. Other devices were logged out.');
 });
 
 // ---------- Posts ----------
 const editForm = $('editForm');
-let editingId = null;
+let editingItem = null;
+const editPhoto = $('editPhoto');
+const removePhoto = $('removePhoto');
+
+function showEditPhoto(item) {
+  editPhoto.hidden = !item.hasImage;
+  removePhoto.hidden = !item.hasImage;
+  if (item.hasImage) editPhoto.src = photoUrl(item);
+}
 
 function startEdit(item) {
-  editingId = item.id;
+  editingItem = item;
   for (const name of ['type', 'title', 'category', 'date', 'location', 'description']) editForm.elements[name].value = item[name];
+  editForm.elements.photo.value = '';
+  showEditPhoto(item);
   showMessage($('editMessage'), '');
   editForm.hidden = false;
   editForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-bindForm(editForm, $('editMessage'), async (body) => {
-  await request(`/api/items/${editingId}`, { method: 'PUT', body });
+bindForm(editForm, $('editMessage'), async ({ photo, ...fields }) => {
+  const file = editForm.elements.photo.files[0];
+  const image = file ? await compressImage(file) : null;
+  await request(`/api/items/${editingItem.id}`, { method: 'PUT', body: fields });
+  if (image) await request(`/api/items/${editingItem.id}/image`, { method: 'PUT', body: { image } });
   editForm.hidden = true;
   flash('Post updated.');
   await loadPosts();
+});
+
+removePhoto.addEventListener('click', async () => {
+  try {
+    await request(`/api/items/${editingItem.id}/image`, { method: 'DELETE' });
+    editingItem = { ...editingItem, hasImage: false };
+    showEditPhoto(editingItem);
+    await loadPosts();
+  } catch (error) {
+    showMessage($('editMessage'), error.message);
+  }
 });
 $('cancelEdit').addEventListener('click', () => { editForm.hidden = true; });
 
@@ -104,6 +120,8 @@ async function changePost(id, method, body, done) {
 function postRow(item) {
   const row = el('div', 'row');
   const info = el('div', 'info');
+  const matchPanel = el('div', 'matches');
+  matchPanel.hidden = true;
   info.append(
     el('strong', '', item.title),
     el('span', 'muted', `${item.type === 'lost' ? 'Lost' : 'Found'} · ${item.category} · ${item.location} · ${item.date} · ${item.status === 'open' ? 'Open' : 'Resolved'}`),
@@ -111,13 +129,15 @@ function postRow(item) {
   const open = item.status === 'open';
   const buttons = el('div', 'buttons');
   buttons.append(
+    ...(open ? [button('Possible matches', 'outline', () => toggleMatches(request, item, matchPanel))] : []),
     button('Edit', 'outline', () => startEdit(item)),
     button(open ? 'Mark resolved' : 'Reopen', 'outline', () => changePost(item.id, 'PATCH', { status: open ? 'resolved' : 'open' }, 'Post updated.')),
     button('Delete', 'danger', () => {
       if (window.confirm('Delete this post permanently?')) changePost(item.id, 'DELETE', undefined, 'Post deleted.');
     }),
   );
-  row.append(info, buttons);
+  if (item.hasImage) row.prepend(photoElement(item, 'thumb'));
+  row.append(info, buttons, matchPanel);
   return row;
 }
 
@@ -175,6 +195,7 @@ try {
   csrf = me.csrfToken;
   profileForm.elements.name.value = me.user.name;
   profileForm.elements.studentId.value = me.user.studentId;
+  profileForm.elements.notifyMatches.checked = me.user.notifyMatches;
   $('currentEmail').textContent = me.user.email;
   const { categories } = await request('/api/items/stats');
   editForm.elements.category.append(...categories.map((name) => new Option(name, name)));

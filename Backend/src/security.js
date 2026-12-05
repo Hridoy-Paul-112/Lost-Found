@@ -64,7 +64,7 @@ function createSessions(db, production) {
       const session = await db.sessions.findOne({ _id: sha256(token), expiresAt: { $gt: new Date() } });
       const user = session && await db.users.findOne({ _id: session.userId, verified: true });
       if (user) {
-        req.user = { id: user._id, name: user.name, email: user.email, studentId: user.studentId, createdAt: user.createdAt };
+        req.user = { id: user._id, name: user.name, email: user.email, studentId: user.studentId, createdAt: user.createdAt, notifyMatches: user.notifyMatches !== false };
         req.csrfToken = session.csrfToken;
         req.sessionId = session._id;
       }
